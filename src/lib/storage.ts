@@ -67,32 +67,7 @@ export async function removeWorkout(id: string): Promise<void> {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function generateId(): string {
-  return Date.now().toString();
-}
-
-// ── localStorage (kept for now, will remove after DB is confirmed working) ────
-
-const STORAGE_KEY = 'workouts';
-
-export function loadWorkouts(): Workout[] {
-  if (typeof localStorage === 'undefined') return [];
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw) as Workout[];
-  } catch {
-    return [];
-  }
-}
-
-export function saveWorkout(workout: Workout): void {
-  const existing = loadWorkouts();
-  const updated = [workout, ...existing];
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-}
-
-export function deleteWorkout(id: string): void {
-  const existing = loadWorkouts();
-  const updated = existing.filter((w) => w.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  // UUIDs can't collide like the old Date.now() ids could
+  // (two saves in the same millisecond used to produce the same primary key).
+  return crypto.randomUUID();
 }

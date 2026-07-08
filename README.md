@@ -1,42 +1,50 @@
-# sv
+# workout-app
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Personal workout tracker. Paste workout text ("Bench Press 3x8 60kg"), it gets parsed into structured data, saved, and visualized. Multi-user with Google login.
 
-## Creating a project
+**Stack:** SvelteKit (Svelte 5 runes) · TypeScript · TailwindCSS · Chart.js · Cloudflare Workers + D1
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
+## Development
 
 ```sh
-# recreate this project
-npx sv@0.15.1 create --template minimal --types ts --add prettier eslint tailwindcss="plugins:typography" --install npm workout-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+## Checks
 
-To create a production version of your app:
+```sh
+npm run check    # svelte-check / typescript
+npm run lint     # prettier + eslint
+```
+
+## Database (Cloudflare D1)
+
+Schema lives in `migrations/` (sequential SQL files). Apply new migrations:
+
+```sh
+npx wrangler d1 migrations apply workout-app-db --remote   # production
+npx wrangler d1 migrations apply workout-app-db --local    # local dev
+```
+
+## Deploy
 
 ```sh
 npm run build
+npx wrangler deploy
 ```
 
-You can preview the production build with `npm run preview`.
+If the build fails with `EPERM .svelte-kit\cloudflare` (Windows file lock):
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+```sh
+Remove-Item -Recurse -Force .svelte-kit\cloudflare
+npm run build
+npx wrangler deploy
+```
+
+## Architecture notes
+
+- **Auth:** Google OAuth → session cookie (30 days). API also accepts `Authorization: Bearer wkt_...` tokens (see `/api/auth/token`) — built for a future iOS/PWA client.
+- **API:** `/api/workouts` (+ `/bulk`, `/[id]`), `/api/templates`. All endpoints validate input (`src/lib/validate.ts`) and check ownership.
+- **Parser:** `src/lib/parser.ts` — turns raw workout text lines into `{name, sets, reps, weight, unit}`.
+- See `workout_app_handoff_v3.md` for working conventions (Svelte 5 rules, PowerShell gotchas).

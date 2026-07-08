@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 import { getUser } from '$lib/auth';
+import { validateWorkout } from '$lib/validate';
 
 // POST /api/workouts/bulk — insert multiple workouts at once
 export const POST: RequestHandler = async ({ request, platform }) => {
@@ -17,18 +18,23 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     return json({ error: 'Too many workouts (max 500)' }, { status: 400 });
   }
 
+  // Validate everything up front so a bad row doesn't leave a half-done import
+  for (let i = 0; i < workouts.length; i++) {
+    const invalid = validateWorkout(workouts[i]);
+    if (invalid) return json({ error: `workout ${i + 1}: ${invalid}` }, { status: 400 });
+  }
+
   for (const workout of workouts) {
-    await db.prepare('INSERT INTO workouts (id, title, date, tag, user_id) VALUES (?, ?, ?, ?, ?)')
-      .bind(workout.id, workout.title, workout.date, workout.tag ?? null, user.id)
+    const wid = workout.id || crypto.randomUUID();
+    await db.prepare("INSERT INTO workouts (id, title, date, tag, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))")
+      .bind(wid, workout.title, workout.date, workout.tag ?? null, user.id)
       .run();
 
-    for (let i = 0; i < workout.exercises.length; i++) {
-      const e = workout.exercises[i];
-      const eid = `${workout.id}_${i}_${Math.random().toString(36).slice(2)}`;
+    for (const e of workout.exercises) {
       const raw = e.raw || `${e.name} ${e.sets}x${e.reps}${e.weight != null ? ' ' + e.weight + (e.unit ?? '') : ''}`;
       await db.prepare(
         'INSERT INTO exercises (id, workout_id, name, sets, reps, weight, unit, raw, set_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-      ).bind(eid, workout.id, e.name, e.sets, e.reps, e.weight ?? null, e.unit ?? null, raw, e.set_data ?? null).run();
+      ).bind(crypto.randomUUID(), wid, e.name, e.sets, e.reps, e.weight ?? null, e.unit ?? null, raw, e.set_data ?? null).run();
     }
   }
 

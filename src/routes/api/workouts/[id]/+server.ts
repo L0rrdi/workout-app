@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 import { getUser } from '$lib/auth';
+import { validateWorkout } from '$lib/validate';
 
 // GET /api/workouts/:id — fetch a single workout (admin can access any)
 export const GET: RequestHandler = async ({ params, request, platform }) => {
@@ -38,16 +39,22 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
     .bind(id, user.id).first();
   if (!owns) return json({ error: 'Not found' }, { status: 404 });
 
-  const { title, date, notes, tag, exercises } = await request.json();
+  const body = await request.json();
 
-  await db.prepare('UPDATE workouts SET title = ?, date = ?, notes = ?, tag = ? WHERE id = ?').bind(title, date, notes ?? null, tag ?? null, id).run();
+  const invalid = validateWorkout(body);
+  if (invalid) return json({ error: invalid }, { status: 400 });
+
+  const { title, date, notes, tag, exercises } = body;
+
+  await db.prepare("UPDATE workouts SET title = ?, date = ?, notes = ?, tag = ?, updated_at = datetime('now') WHERE id = ?").bind(title, date, notes ?? null, tag ?? null, id).run();
   await db.prepare('DELETE FROM exercises WHERE workout_id = ?').bind(id).run();
 
   for (const e of exercises) {
-    const eid = `${id}_${e.name}_${Date.now()}_${Math.random()}`;
+    const raw =
+      e.raw || `${e.name} ${e.sets}x${e.reps}${e.weight != null ? ' ' + e.weight + (e.unit ?? '') : ''}`;
     await db.prepare(
       'INSERT INTO exercises (id, workout_id, name, sets, reps, weight, unit, raw, set_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(eid, id, e.name, e.sets, e.reps, e.weight ?? null, e.unit ?? null, e.raw, e.set_data ?? null).run();
+    ).bind(crypto.randomUUID(), id, e.name, e.sets, e.reps, e.weight ?? null, e.unit ?? null, raw, e.set_data ?? null).run();
   }
 
   return json({ success: true });

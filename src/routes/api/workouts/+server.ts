@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 import { getUser } from '$lib/auth';
+import { validateWorkout } from '$lib/validate';
 
 // GET /api/workouts — load all workouts for the logged-in user
 export const GET: RequestHandler = async ({ request, platform }) => {
@@ -40,20 +41,32 @@ export const POST: RequestHandler = async ({ request, platform }) => {
   if (!user) return json({ error: 'Unauthorized' }, { status: 401 });
 
   const body = await request.json();
-  const { id, title, date, notes, tag, exercises } = body;
 
-  await db.prepare('INSERT INTO workouts (id, title, date, notes, tag, user_id) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, title, date, notes ?? null, tag ?? null, user.id)
+  const invalid = validateWorkout(body);
+  if (invalid) return json({ error: invalid }, { status: 400 });
+
+  const { id, title, date, notes, tag, exercises } = body;
+  // Use the client's id if provided (it now sends a UUID), else generate one.
+  const workoutId = id || crypto.randomUUID();
+
+  await db.prepare(
+    "INSERT INTO workouts (id, title, date, notes, tag, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
+  )
+    .bind(workoutId, title, date, notes ?? null, tag ?? null, user.id)
     .run();
 
   for (const exercise of exercises) {
+    // raw is NOT NULL in the schema — rebuild it if the client didn't send one
+    const raw =
+      exercise.raw ||
+      `${exercise.name} ${exercise.sets}x${exercise.reps}${exercise.weight != null ? ' ' + exercise.weight + (exercise.unit ?? '') : ''}`;
     await db
       .prepare('INSERT INTO exercises (id, workout_id, name, sets, reps, weight, unit, raw, set_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), id, exercise.name, exercise.sets, exercise.reps, exercise.weight, exercise.unit, exercise.raw, exercise.set_data ?? null)
+      .bind(crypto.randomUUID(), workoutId, exercise.name, exercise.sets, exercise.reps, exercise.weight ?? null, exercise.unit ?? null, raw, exercise.set_data ?? null)
       .run();
   }
 
-  return json({ success: true });
+  return json({ success: true, id: workoutId });
 };
 
 // DELETE /api/workouts — delete all workouts for the logged-in user
