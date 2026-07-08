@@ -25,7 +25,7 @@
   let showUnsavedModal = $state(false);
 
   function snapshotEdit() {
-    return JSON.stringify({ editTitle, editDate, editNotes, editTag, editExercises });
+    return JSON.stringify({ editTitle, editDate, editNotes, editTag, editDuration, editExercises });
   }
 
   const TAGS = ['Strength', 'Hypertrophy'];
@@ -35,6 +35,7 @@
   let editDate = $state('');
   let editNotes = $state('');
   let editTag = $state<string | null>(null);
+  let editDuration = $state<number | null>(null);
   let editExercises = $state<EditExercise[]>([]);
   let nextKey = 0;
 
@@ -115,6 +116,7 @@
     editDate = workout.date;
     editNotes = workout.notes ?? '';
     editTag = workout.tag ?? null;
+    editDuration = workout.duration_minutes ?? null;
     editExercises = workout.exercises.map((e, i) => ({
       _key: i,
       name: e.name,
@@ -256,7 +258,7 @@
           set_data: JSON.stringify(e.setRows)
         };
       });
-      await updateWorkout({ ...workout, title: editTitle.trim() || 'Untitled Workout', date: editDate, notes: editNotes.trim() || null, tag: editTag, exercises });
+      await updateWorkout({ ...workout, title: editTitle.trim() || 'Untitled Workout', date: editDate, notes: editNotes.trim() || null, tag: editTag, duration_minutes: editDuration, exercises });
       await load();
       editing = false;
     } catch {
@@ -336,6 +338,15 @@
           <label for="edit-date" class="block text-xs font-medium text-white/40 uppercase tracking-wide">Date</label>
           <input id="edit-date" type="date" bind:value={editDate}
             class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/20 scheme-dark" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="edit-duration" class="block text-xs font-medium text-white/40 uppercase tracking-wide">Duration (min)</label>
+          <input id="edit-duration" type="number" inputmode="numeric" min="0" max="1440" placeholder="e.g. 60"
+            value={editDuration ?? ''}
+            oninput={(e) => { const v = (e.target as HTMLInputElement).valueAsNumber; editDuration = isNaN(v) ? null : v; }}
+            onkeydown={noExpNoDot}
+            class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white/20" />
         </div>
 
         <div class="space-y-1.5">
@@ -488,6 +499,9 @@
           <h1 class="text-2xl font-semibold tracking-tight">{workout.title}</h1>
           <div class="flex items-center gap-2">
             <p class="text-sm text-white/30">{fmt(workout.date)}</p>
+            {#if workout.duration_minutes}
+              <p class="text-sm text-white/30">· {workout.duration_minutes} min</p>
+            {/if}
             {#if workout.tag}
               <span class="px-1.5 py-0.5 rounded text-xs font-medium bg-white/10 text-white/60 border border-white/10">{workout.tag}</span>
             {/if}

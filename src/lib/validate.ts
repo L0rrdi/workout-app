@@ -22,6 +22,15 @@ export function validateWorkout(body: unknown): string | null {
   if (w.tag != null && (typeof w.tag !== 'string' || w.tag.length > 50)) {
     return 'tag must be a string (max 50 chars)';
   }
+  if (
+    w.duration_minutes != null &&
+    (typeof w.duration_minutes !== 'number' ||
+      !Number.isFinite(w.duration_minutes) ||
+      w.duration_minutes < 0 ||
+      w.duration_minutes > 1440)
+  ) {
+    return 'duration_minutes must be a number between 0 and 1440';
+  }
   if (!Array.isArray(w.exercises)) return 'exercises must be an array';
   if (w.exercises.length > 100) return 'too many exercises (max 100)';
 

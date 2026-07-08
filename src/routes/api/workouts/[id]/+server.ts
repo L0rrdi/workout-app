@@ -44,9 +44,9 @@ export const PUT: RequestHandler = async ({ params, request, platform }) => {
   const invalid = validateWorkout(body);
   if (invalid) return json({ error: invalid }, { status: 400 });
 
-  const { title, date, notes, tag, exercises } = body;
+  const { title, date, notes, tag, duration_minutes, exercises } = body;
 
-  await db.prepare("UPDATE workouts SET title = ?, date = ?, notes = ?, tag = ?, updated_at = datetime('now') WHERE id = ?").bind(title, date, notes ?? null, tag ?? null, id).run();
+  await db.prepare("UPDATE workouts SET title = ?, date = ?, notes = ?, tag = ?, duration_minutes = ?, updated_at = datetime('now') WHERE id = ?").bind(title, date, notes ?? null, tag ?? null, duration_minutes ?? null, id).run();
   await db.prepare('DELETE FROM exercises WHERE workout_id = ?').bind(id).run();
 
   for (const e of exercises) {

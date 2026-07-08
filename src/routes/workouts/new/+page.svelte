@@ -17,6 +17,7 @@
   let date = $state(today);
   let notes = $state('');
   let tag = $state<string | null>(null);
+  let durationMin = $state<number | null>(null);
 
   // Cardio state
   let cardioActivity = $state('Run');
@@ -49,7 +50,7 @@
   const DRAFT_KEY = 'workout_draft';
 
   function saveDraft() {
-    const draft = { title, date, notes, tag, exercises, nextKey, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds };
+    const draft = { title, date, notes, tag, durationMin, exercises, nextKey, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     hasDraft = true;
   }
@@ -63,6 +64,7 @@
       date = d.date ?? date;
       notes = d.notes ?? notes;
       tag = d.tag ?? null;
+      durationMin = d.durationMin ?? null;
       exercises = d.exercises ?? exercises;
       nextKey = d.nextKey ?? nextKey;
       cardioActivity = d.cardioActivity ?? cardioActivity;
@@ -80,6 +82,7 @@
     date = today;
     notes = '';
     tag = null;
+    durationMin = null;
     exercises = [{ _key: 0, name: '', unit: 'kg', setRows: [{reps: 8, weight: null}, {reps: 8, weight: null}, {reps: 8, weight: null}] }];
     nextKey = 1;
     cardioActivity = 'Run';
@@ -91,7 +94,7 @@
   // Save draft on every state change (after the initial load completes)
   $effect(() => {
     // Read all draft fields so the effect tracks them
-    JSON.stringify({ title, date, notes, tag, exercises, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds });
+    JSON.stringify({ title, date, notes, tag, durationMin, exercises, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds });
     if (draftReady) saveDraft();
   });
 
@@ -391,7 +394,11 @@
           });
       }
       const defaultTitle = tag === 'Cardio' ? 'Cardio' : 'Workout';
-      await createWorkout({ id: generateId(), title: title.trim() || defaultTitle, date, notes: notes.trim() || null, tag, exercises: parsedExercises });
+      // Cardio workouts derive duration from the cardio time automatically
+      const duration = tag === 'Cardio'
+        ? Math.round((cardioMinutes * 60 + cardioSeconds) / 60) || null
+        : durationMin;
+      await createWorkout({ id: generateId(), title: title.trim() || defaultTitle, date, notes: notes.trim() || null, tag, duration_minutes: duration, exercises: parsedExercises });
       localStorage.removeItem(DRAFT_KEY);
       window.location.href = '/workouts';
     } catch {
@@ -600,6 +607,20 @@
           class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/20 scheme-dark"
         />
       </div>
+
+      <!-- Duration (cardio derives it from the time fields instead) -->
+      {#if tag !== 'Cardio'}
+        <div class="space-y-1.5">
+          <label for="duration" class="block text-xs font-medium text-white/40 uppercase tracking-wide">Duration (min)</label>
+          <input
+            id="duration" type="number" inputmode="numeric" min="0" max="1440" placeholder="e.g. 60"
+            value={durationMin ?? ''}
+            oninput={(e) => { const v = (e.target as HTMLInputElement).valueAsNumber; durationMin = isNaN(v) ? null : v; }}
+            onkeydown={noExpNoDot}
+            class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white/20"
+          />
+        </div>
+      {/if}
 
       <!-- Notes -->
       <div class="space-y-1.5">

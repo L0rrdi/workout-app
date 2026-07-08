@@ -21,6 +21,7 @@ export interface Workout {
   date: string;
   notes: string | null;
   tag?: string | null;
+  duration_minutes?: number | null;
   exercises: ExerciseWithSetData[];
 }
 
