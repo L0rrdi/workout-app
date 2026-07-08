@@ -22,6 +22,9 @@ export function validateWorkout(body: unknown): string | null {
   if (w.tag != null && (typeof w.tag !== 'string' || w.tag.length > 50)) {
     return 'tag must be a string (max 50 chars)';
   }
+  if (w.visibility != null && w.visibility !== 'private' && w.visibility !== 'public') {
+    return "visibility must be 'private' or 'public'";
+  }
   if (
     w.duration_minutes != null &&
     (typeof w.duration_minutes !== 'number' ||

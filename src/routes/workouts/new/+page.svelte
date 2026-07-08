@@ -18,6 +18,7 @@
   let notes = $state('');
   let tag = $state<string | null>(null);
   let durationMin = $state<number | null>(null);
+  let visibility = $state<'private' | 'public'>('private');
 
   // Cardio state
   let cardioActivity = $state('Run');
@@ -50,7 +51,7 @@
   const DRAFT_KEY = 'workout_draft';
 
   function saveDraft() {
-    const draft = { title, date, notes, tag, durationMin, exercises, nextKey, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds };
+    const draft = { title, date, notes, tag, durationMin, visibility, exercises, nextKey, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     hasDraft = true;
   }
@@ -65,6 +66,7 @@
       notes = d.notes ?? notes;
       tag = d.tag ?? null;
       durationMin = d.durationMin ?? null;
+      visibility = d.visibility ?? 'private';
       exercises = d.exercises ?? exercises;
       nextKey = d.nextKey ?? nextKey;
       cardioActivity = d.cardioActivity ?? cardioActivity;
@@ -83,6 +85,7 @@
     notes = '';
     tag = null;
     durationMin = null;
+    visibility = 'private';
     exercises = [{ _key: 0, name: '', unit: 'kg', setRows: [{reps: 8, weight: null}, {reps: 8, weight: null}, {reps: 8, weight: null}] }];
     nextKey = 1;
     cardioActivity = 'Run';
@@ -94,7 +97,7 @@
   // Save draft on every state change (after the initial load completes)
   $effect(() => {
     // Read all draft fields so the effect tracks them
-    JSON.stringify({ title, date, notes, tag, durationMin, exercises, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds });
+    JSON.stringify({ title, date, notes, tag, durationMin, visibility, exercises, cardioActivity, cardioDistance, cardioMinutes, cardioSeconds });
     if (draftReady) saveDraft();
   });
 
@@ -398,7 +401,7 @@
       const duration = tag === 'Cardio'
         ? Math.round((cardioMinutes * 60 + cardioSeconds) / 60) || null
         : durationMin;
-      await createWorkout({ id: generateId(), title: title.trim() || defaultTitle, date, notes: notes.trim() || null, tag, duration_minutes: duration, exercises: parsedExercises });
+      await createWorkout({ id: generateId(), title: title.trim() || defaultTitle, date, notes: notes.trim() || null, tag, duration_minutes: duration, visibility, exercises: parsedExercises });
       localStorage.removeItem(DRAFT_KEY);
       window.location.href = '/workouts';
     } catch {
@@ -606,6 +609,28 @@
           id="date" type="date" bind:value={date}
           class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/20 scheme-dark"
         />
+      </div>
+
+      <!-- Visibility -->
+      <div class="space-y-1.5">
+        <p class="text-xs font-medium text-white/40 uppercase tracking-wide">Visibility</p>
+        <div class="flex gap-2">
+          <button
+            onclick={() => visibility = 'private'}
+            class="px-3 py-1.5 rounded text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30
+              {visibility === 'private'
+                ? 'bg-white text-neutral-950'
+                : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white active:bg-white/5'}"
+          >🔒 Private</button>
+          <button
+            onclick={() => visibility = 'public'}
+            class="px-3 py-1.5 rounded text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30
+              {visibility === 'public'
+                ? 'bg-white text-neutral-950'
+                : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white active:bg-white/5'}"
+          >👥 Friends</button>
+        </div>
+        <p class="text-xs text-white/30">{visibility === 'public' ? 'Friends will see this in their feed.' : 'Only you can see this workout.'}</p>
       </div>
 
       <!-- Duration (cardio derives it from the time fields instead) -->

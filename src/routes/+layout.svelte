@@ -34,6 +34,13 @@
 		<!-- Desktop nav -->
 		<div class="hidden md:flex items-center gap-6">
 			<a
+				href="/feed"
+				class="text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded active:text-white/50
+					{path.startsWith('/feed') ? 'text-white font-medium' : 'text-white/50 hover:text-white'}"
+			>
+				Feed
+			</a>
+			<a
 				href="/workouts"
 				class="text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded active:text-white/50
 					{path.startsWith('/workouts') ? 'text-white font-medium' : 'text-white/50 hover:text-white'}"
@@ -75,6 +82,7 @@
 					<div class="absolute right-0 top-full pt-2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition duration-150 -translate-y-1 group-hover:translate-y-0 z-50">
 						<div class="w-36 rounded-md bg-neutral-900 border border-white/10 py-1 shadow-xl">
 							<a href="/profile" class="block px-3 py-2 text-sm text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10">Profile</a>
+							<a href="/friends" class="block px-3 py-2 text-sm text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10">Friends</a>
 							<a href="/records" class="block px-3 py-2 text-sm text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10">Records</a>
 							<a href="/import" class="block px-3 py-2 text-sm text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10">Import</a>
 							<a href="/settings" class="block px-3 py-2 text-sm text-white/70 hover:text-white hover:bg-white/5 active:bg-white/10">Settings</a>
@@ -105,6 +113,9 @@
 	<!-- Mobile dropdown -->
 	{#if menuOpen}
 		<div class="md:hidden border-t border-white/10 bg-neutral-950 px-4 py-3 flex flex-col gap-1 mobile-menu">
+			<a href="/feed" class="flex items-center px-3 py-2.5 rounded-md text-sm {path.startsWith('/feed') ? 'text-white font-medium bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5'} active:bg-white/10">
+				Feed
+			</a>
 			<a href="/workouts" class="flex items-center px-3 py-2.5 rounded-md text-sm {path.startsWith('/workouts') ? 'text-white font-medium bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5'} active:bg-white/10">
 				Workouts
 			</a>
@@ -127,6 +138,7 @@
 					{/if}
 					Profile
 				</a>
+				<a href="/friends" class="flex items-center px-3 py-2.5 rounded-md text-sm text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10">Friends</a>
 				<a href="/records" class="flex items-center px-3 py-2.5 rounded-md text-sm text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10">Records</a>
 				<a href="/import" class="flex items-center px-3 py-2.5 rounded-md text-sm text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10">Import</a>
 				<a href="/settings" class="flex items-center px-3 py-2.5 rounded-md text-sm text-white/60 hover:text-white hover:bg-white/5 active:bg-white/10">Settings</a>

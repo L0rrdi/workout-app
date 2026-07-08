@@ -45,14 +45,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
   const invalid = validateWorkout(body);
   if (invalid) return json({ error: invalid }, { status: 400 });
 
-  const { id, title, date, notes, tag, duration_minutes, exercises } = body;
+  const { id, title, date, notes, tag, duration_minutes, visibility, exercises } = body;
   // Use the client's id if provided (it now sends a UUID), else generate one.
   const workoutId = id || crypto.randomUUID();
 
   await db.prepare(
-    "INSERT INTO workouts (id, title, date, notes, tag, duration_minutes, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
+    "INSERT INTO workouts (id, title, date, notes, tag, duration_minutes, visibility, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))"
   )
-    .bind(workoutId, title, date, notes ?? null, tag ?? null, duration_minutes ?? null, user.id)
+    .bind(workoutId, title, date, notes ?? null, tag ?? null, duration_minutes ?? null, visibility ?? 'private', user.id)
     .run();
 
   for (const exercise of exercises) {

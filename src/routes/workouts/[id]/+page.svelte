@@ -25,7 +25,7 @@
   let showUnsavedModal = $state(false);
 
   function snapshotEdit() {
-    return JSON.stringify({ editTitle, editDate, editNotes, editTag, editDuration, editExercises });
+    return JSON.stringify({ editTitle, editDate, editNotes, editTag, editDuration, editVisibility, editExercises });
   }
 
   const TAGS = ['Strength', 'Hypertrophy'];
@@ -36,6 +36,7 @@
   let editNotes = $state('');
   let editTag = $state<string | null>(null);
   let editDuration = $state<number | null>(null);
+  let editVisibility = $state<'private' | 'public'>('private');
   let editExercises = $state<EditExercise[]>([]);
   let nextKey = 0;
 
@@ -117,6 +118,7 @@
     editNotes = workout.notes ?? '';
     editTag = workout.tag ?? null;
     editDuration = workout.duration_minutes ?? null;
+    editVisibility = workout.visibility ?? 'private';
     editExercises = workout.exercises.map((e, i) => ({
       _key: i,
       name: e.name,
@@ -258,7 +260,7 @@
           set_data: JSON.stringify(e.setRows)
         };
       });
-      await updateWorkout({ ...workout, title: editTitle.trim() || 'Untitled Workout', date: editDate, notes: editNotes.trim() || null, tag: editTag, duration_minutes: editDuration, exercises });
+      await updateWorkout({ ...workout, title: editTitle.trim() || 'Untitled Workout', date: editDate, notes: editNotes.trim() || null, tag: editTag, duration_minutes: editDuration, visibility: editVisibility, exercises });
       await load();
       editing = false;
     } catch {
@@ -338,6 +340,26 @@
           <label for="edit-date" class="block text-xs font-medium text-white/40 uppercase tracking-wide">Date</label>
           <input id="edit-date" type="date" bind:value={editDate}
             class="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/20 scheme-dark" />
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-xs font-medium text-white/40 uppercase tracking-wide">Visibility</p>
+          <div class="flex gap-2">
+            <button
+              onclick={() => editVisibility = 'private'}
+              class="px-3 py-1.5 rounded text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30
+                {editVisibility === 'private'
+                  ? 'bg-white text-neutral-950'
+                  : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white active:bg-white/5'}"
+            >🔒 Private</button>
+            <button
+              onclick={() => editVisibility = 'public'}
+              class="px-3 py-1.5 rounded text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30
+                {editVisibility === 'public'
+                  ? 'bg-white text-neutral-950'
+                  : 'bg-white/5 border border-white/10 text-white/50 hover:bg-white/10 hover:text-white active:bg-white/5'}"
+            >👥 Friends</button>
+          </div>
         </div>
 
         <div class="space-y-1.5">
@@ -504,6 +526,9 @@
             {/if}
             {#if workout.tag}
               <span class="px-1.5 py-0.5 rounded text-xs font-medium bg-white/10 text-white/60 border border-white/10">{workout.tag}</span>
+            {/if}
+            {#if workout.visibility === 'public'}
+              <span class="px-1.5 py-0.5 rounded text-xs font-medium bg-white/10 text-white/60 border border-white/10">👥 Friends</span>
             {/if}
           </div>
         </div>

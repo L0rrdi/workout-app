@@ -22,6 +22,7 @@ export interface Workout {
   notes: string | null;
   tag?: string | null;
   duration_minutes?: number | null;
+  visibility?: 'private' | 'public';
   exercises: ExerciseWithSetData[];
 }
 
