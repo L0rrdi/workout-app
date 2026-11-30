@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import type { Exercise, ExerciseWithStats, SetRow } from '#lib/domain/types.ts';
+import type { Exercise, ExerciseWithStats, HistoryEntry, SetRow } from '#lib/domain/types.ts';
 import type { ExerciseInput, ExercisePatch } from '#lib/domain/schemas.ts';
 import { type DB, all, batch, chunks, first, marks, run, stmt, uuid } from '../db.ts';
 
@@ -199,14 +199,6 @@ export async function deleteExercise(db: DB, userId: string, id: string): Promis
 	if (used && used.n > 0) error(409, 'This exercise has history. Archive or merge it instead.');
 	const n = await run(db, 'DELETE FROM exercises WHERE id = ? AND user_id = ?', id, userId);
 	if (!n) error(404, 'Exercise not found');
-}
-
-export interface HistoryEntry {
-	workout_id: string;
-	date: string;
-	title: string;
-	notes: string | null;
-	sets: SetRow[];
 }
 
 /** Every logged session of an exercise, newest first. */

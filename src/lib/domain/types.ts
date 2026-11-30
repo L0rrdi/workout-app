@@ -142,6 +142,15 @@ export interface ExerciseWithStats extends Exercise {
 	max_weight: number | null;
 }
 
+/** One logged session of an exercise. */
+export interface HistoryEntry {
+	workout_id: string;
+	date: string;
+	title: string;
+	notes: string | null;
+	sets: SetRow[];
+}
+
 export interface TemplateFull {
 	id: string;
 	title: string;
