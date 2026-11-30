@@ -339,3 +339,9 @@ select {
 		transition-duration: 1ms !important;
 	}
 }
+
+/* Inverted chip / pill: label-colored fill with background-colored text. */
+.inverse {
+	background: var(--label);
+	color: var(--bg);
+}

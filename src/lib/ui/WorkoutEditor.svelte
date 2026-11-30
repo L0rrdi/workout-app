@@ -53,7 +53,7 @@
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	let st = $state<EditorState>(structuredClone(initial));
+	let st = $state<EditorState>($state.snapshot(initial) as EditorState);
 	let saving = $state(false);
 	let now = $state(Date.now());
 	const live = $derived(mode === 'live');
@@ -304,7 +304,7 @@
 		<button
 			type="button"
 			onclick={() => (st.kind = k.value)}
-			class="t-foot shrink-0 rounded-full px-3 py-1.5 font-semibold {st.kind === k.value ? 'bg-label text-[var(--bg)]' : 'bg-fill text-label'}"
+			class="t-foot shrink-0 rounded-full px-3 py-1.5 font-semibold {st.kind === k.value ? 'inverse' : 'bg-fill text-label'}"
 		>
 			{k.label}
 		</button>
@@ -490,7 +490,7 @@
 		<div class="blur-bar flex items-center gap-1 rounded-full border border-separator p-1 shadow-lg">
 			<button type="button" class="t-sub rounded-full px-3 py-1.5 font-semibold" onclick={() => adjustRest(-15)}>−15</button>
 			<div class="relative h-10 w-24 overflow-hidden rounded-full bg-fill">
-				<div class="absolute inset-y-0 left-0 bg-accent-soft transition-[width] duration-300" style="width:{(restLeft / restTotal) * 100}%"></div>
+				<div class="absolute inset-y-0 left-0 bg-accent-soft transition-[width] duration-300" style="width:{Math.min(1, restLeft / restTotal) * 100}%"></div>
 				<div class="relative flex h-full flex-col items-center justify-center leading-none">
 					<span class="t-cap text-label-2">Rest</span>
 					<span class="t-headline tabular">{fmtClock(restLeft)}</span>

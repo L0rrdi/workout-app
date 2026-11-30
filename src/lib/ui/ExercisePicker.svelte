@@ -89,7 +89,7 @@
 				<button
 					type="button"
 					onclick={() => (group = g)}
-					class="t-foot shrink-0 rounded-full px-3 py-1 font-medium {group === g ? 'bg-label text-[var(--bg)]' : 'bg-fill text-label'}"
+					class="t-foot shrink-0 rounded-full px-3 py-1 font-medium {group === g ? 'inverse' : 'bg-fill text-label'}"
 				>
 					{g === 'all' ? 'All' : g === 'recent' ? 'Recent' : label(g)}
 				</button>

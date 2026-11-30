@@ -135,7 +135,7 @@
 	{#each toasts as t (t.id)}
 		<div
 			class="pointer-events-auto max-w-sm rounded-full px-4 py-2.5 t-sub font-medium shadow-lg
-				{t.tone === 'error' ? 'bg-danger text-white' : t.tone === 'success' ? 'bg-label text-[var(--bg)]' : 'bg-elevated text-label'}"
+				{t.tone === 'error' ? 'bg-danger text-white' : t.tone === 'success' ? 'inverse' : 'bg-elevated text-label'}"
 			style="animation:fade-in 160ms ease-out"
 		>
 			{t.text}
