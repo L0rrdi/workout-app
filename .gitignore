@@ -25,3 +25,6 @@ vite.config.ts.timestamp-*
 
 # Internal handoff doc (kept locally, not pushed)
 workout_app_handoff_v3.md
+
+# DB backups (contain user data)
+backups/
