@@ -9,6 +9,7 @@ Personal workout tracker + social feed. SvelteKit (Svelte 5 runes) · TypeScript
 Paused by choice, not blocked. Everything below is **deployed and working** in production.
 
 **Done ✅**
+
 - API hardening: input validation (`src/lib/validate.ts` — all workout endpoints), server-side UUID ids, `created_at`/`updated_at` (migration 0011). svelte-check: 0 errors.
 - **You tab** (`/you`): stat cards, GitHub-style activity heatmap (`src/lib/components/Heatmap.svelte`, 3/6/12-month toggle), recent workouts.
 - **Duration tracking**: `duration_minutes` (0012), field on new/edit forms, cardio auto-derives from its time inputs.
@@ -16,12 +17,14 @@ Paused by choice, not blocked. Everything below is **deployed and working** in p
 - **Social foundation** (0013): `friendships` table + `visibility` (`private`|`public`, default private) on workouts; `/api/friends` (send/accept/decline/unfriend, mutual request auto-accepts), `/api/users/search`, `/api/feed`; `/friends` and `/feed` pages; visibility toggle on new/edit.
 
 **Next when resuming (in priority order)**
+
 1. Photo posts — needs a Cloudflare R2 bucket, upload endpoint, images on feed cards.
 2. Friend profile pages (a public, reduced version of `/you`).
 3. PWA offline write-queue (queue POST/PUT while offline, sync on reconnect — `updated_at` exists for conflict handling).
 4. Refactor `progress/+page.svelte` (495 lines) before adding more charts.
 
 **Gotchas**
+
 - Migrations: `npx wrangler d1 migrations apply workout-app-db --remote`. The tracker was backfilled 2026-07-09 (0004–0010 were originally applied by hand); it works normally now.
 - Windows build lock: if `EPERM .svelte-kit\cloudflare`, delete that folder and rebuild.
 - Wrangler OAuth expires occasionally → `npx wrangler login` in an interactive terminal.

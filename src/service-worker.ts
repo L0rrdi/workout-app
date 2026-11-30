@@ -45,9 +45,7 @@ sw.addEventListener('fetch', (event) => {
 
 	// Immutable build/static assets: cache-first
 	if (ASSETS.includes(url.pathname)) {
-		event.respondWith(
-			caches.match(request).then((cached) => cached ?? fetch(request))
-		);
+		event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request)));
 		return;
 	}
 
