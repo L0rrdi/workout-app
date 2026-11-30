@@ -47,7 +47,7 @@
 	}
 </script>
 
-<div class="card mt-4 p-4">
+<div class="card mt-4 scroll-mt-4 p-4" id="comments">
 	<div class="flex items-center gap-3">
 		{#if !isOwner}
 			<button
