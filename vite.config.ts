@@ -11,6 +11,10 @@ export default defineConfig({
 				runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 			},
 			adapter: adapter(),
+			// SvelteKit's built-in check rejects form POSTs without an Origin header, which
+			// breaks server-to-server OAuth token requests. The same check is done in
+			// hooks.server.ts instead, exempting only /oauth/token and /oauth/revoke.
+			csrf: { trustedOrigins: ['*'] },
 			csp: {
 				mode: 'auto',
 				directives: {

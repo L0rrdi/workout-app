@@ -21,7 +21,25 @@ function validTz(tz: string | undefined): string {
 	}
 }
 
+/** Endpoints OAuth clients call server-to-server with form bodies and no Origin header. */
+const CSRF_EXEMPT = ['/oauth/token', '/oauth/revoke'];
+
+/**
+ * Same rule as SvelteKit's CSRF check: a request a browser can send cross-site without a
+ * preflight (form/text content type) that mutates must come from our own origin.
+ */
+function csrfForbidden(request: Request, url: URL): boolean {
+	if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return false;
+	if (CSRF_EXEMPT.includes(url.pathname)) return false;
+	const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+	const simple = !type || ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain', 'text/ping'].includes(type);
+	return simple && request.headers.get('origin') !== url.origin;
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
+	if (csrfForbidden(event.request, event.url)) {
+		return new Response(`Cross-site ${event.request.method} form submissions are forbidden`, { status: 403 });
+	}
 	const db = getDb();
 	event.locals.db = db;
 	event.locals.tz = validTz(event.cookies.get('tz'));

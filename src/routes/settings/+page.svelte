@@ -111,7 +111,7 @@
 </Section>
 
 <Section>
-	<form method="POST" action="/auth/logout">
+	<form method="POST" action="/auth/logout" onsubmit={() => navigator.serviceWorker?.controller?.postMessage('clear-pages')}>
 		<button type="submit" class="pressable flex min-h-11 w-full items-center px-4 text-danger">Sign out</button>
 	</form>
 </Section>
