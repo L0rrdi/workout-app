@@ -107,6 +107,7 @@
 
 <Section title="Data">
 	<Row href="/import" label="Import workouts" />
+	{#if user.role === 'admin'}<Row href="/admin" label="Admin console" />{/if}
 	<Row onclick={() => (deleteOpen = true)} label="Delete all training data" danger chevron={false} />
 </Section>
 

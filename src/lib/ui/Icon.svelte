@@ -47,7 +47,8 @@
 		logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
 		run: 'M13.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7 21l3-5 3 2v4M10 16l1.5-6.5L15 11l2.5 2.5M8 11.5 11.5 9.5M6 13h2',
 		bike: 'M5.5 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM18.5 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5.5 15.5l4-7h5l4 7M9.5 8.5 12 15.5h1.5M14.5 8.5l-1-3h-2',
-		note: 'M5 4h14v16H5V4ZM8.5 9h7M8.5 13h7M8.5 17h4'
+		note: 'M5 4h14v16H5V4ZM8.5 9h7M8.5 13h7M8.5 17h4',
+		bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2 2 0 0 0 4 0'
 	} as const;
 	export type IconName = keyof typeof PATHS;
 	export { PATHS };

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import TrainHeader from '#lib/ui/TrainHeader.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	let { data } = $props();
 </script>
 
-<PageHeader title="Routines" back="/you" backLabel="You">
+<TrainHeader active="routines">
 	{#snippet actions()}
 		<a href="/templates/new" class="rounded-full p-1.5 text-accent hover:bg-fill" aria-label="New routine"><Icon name="plus" size={24} stroke={2.4} /></a>
 	{/snippet}
-</PageHeader>
+</TrainHeader>
 
 {#if data.templates.length === 0}
 	<Empty icon="copy" title="No routines yet" text="Build one here, or open a workout and choose “Save as routine”.">

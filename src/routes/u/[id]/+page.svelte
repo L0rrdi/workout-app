@@ -29,7 +29,7 @@
 	}
 </script>
 
-<PageHeader title={data.profile.name} large={false} back="/" backLabel="Feed" />
+<PageHeader title={data.profile.name} large={false} back="/friends" backLabel="Friends" />
 
 {#if data.canSee && data.totals}
 	<ProfileHeader name={data.profile.name} picture={data.profile.picture} bio={data.profile.bio} totals={data.totals} streak={data.streak} activity={data.activity} today={data.today} unit={data.user!.unit} />

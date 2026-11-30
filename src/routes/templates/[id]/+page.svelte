@@ -58,7 +58,7 @@
 	}
 </script>
 
-<PageHeader title={t ? 'Edit routine' : 'New routine'} large={false} back="/templates" backLabel="Routines">
+<PageHeader title={t ? 'Edit routine' : 'New routine'} large={false} back="/templates" backLabel="Train">
 	{#snippet actions()}<button type="button" class="btn btn-plain btn-sm font-semibold" disabled={saving} onclick={save}>Save</button>{/snippet}
 </PageHeader>
 

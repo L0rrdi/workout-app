@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Section from '#lib/ui/Section.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
@@ -12,6 +14,10 @@
 
 	type Result = { id: string; name: string; picture: string | null; relation: 'none' | 'requested' | 'incoming' | 'friends'; friendship_id: string | null };
 	let q = $state('');
+	let searchEl = $state<HTMLInputElement | null>(null);
+	onMount(() => {
+		if (page.url.searchParams.has('search')) searchEl?.focus();
+	});
 	let results = $state<Result[]>([]);
 	let searching = $state(false);
 	let timer: ReturnType<typeof setTimeout>;
@@ -53,11 +59,11 @@
 	const confirmName = $derived(data.friends.find((f) => f.friendship_id === confirmId)?.name ?? '');
 </script>
 
-<PageHeader title="Friends" back="/you" backLabel="You" />
+<PageHeader title="Friends" />
 
 <label class="mt-3 flex items-center gap-2 rounded-[10px] bg-fill px-2.5">
 	<Icon name="search" size={18} class="text-label-2" />
-	<input class="w-full bg-transparent py-2 outline-none placeholder:text-label-2" placeholder="Search by name or exact email" bind:value={q} oninput={onInput} type="search" autocomplete="off" />
+	<input class="w-full bg-transparent py-2 outline-none placeholder:text-label-2" placeholder="Search by name or exact email" bind:value={q} bind:this={searchEl} oninput={onInput} type="search" autocomplete="off" />
 </label>
 
 {#if q.trim().length >= 2}

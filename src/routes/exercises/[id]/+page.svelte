@@ -77,7 +77,7 @@
 	}
 </script>
 
-<PageHeader title={ex.name} large={false} back="/exercises" backLabel="Exercises" subtitle={[label(ex.muscle_group), label(ex.equipment), ex.unilateral ? 'Unilateral' : null].filter(Boolean).join(' · ') || null}>
+<PageHeader title={ex.name} large={false} back="/exercises" backLabel="Train" subtitle={[label(ex.muscle_group), label(ex.equipment), ex.unilateral ? 'Unilateral' : null].filter(Boolean).join(' · ') || null}>
 	{#snippet actions()}<button type="button" class="btn btn-plain btn-sm" onclick={openEdit}>Edit</button>{/snippet}
 </PageHeader>
 

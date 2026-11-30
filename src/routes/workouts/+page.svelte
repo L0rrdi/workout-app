@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import YouHeader from '#lib/ui/YouHeader.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import WorkoutRow from '#lib/ui/WorkoutRow.svelte';
@@ -51,13 +51,14 @@
 	}
 </script>
 
-<PageHeader title="Workouts">
-	{#snippet actions()}
-		<a href="/workouts/new?mode=log" class="btn btn-plain btn-sm">Log past</a>
-	{/snippet}
-</PageHeader>
+<YouHeader active="activities" user={data.user!} pendingRequests={data.pendingRequests} />
 
-<label class="mt-3 flex items-center gap-2 rounded-[10px] bg-fill px-2.5">
+<div class="mt-3 flex items-center justify-between">
+	<span class="t-foot text-label-2">{all.length}{done ? '' : '+'} workouts</span>
+	<a href="/workouts/new?mode=log" class="btn btn-plain btn-sm -mr-2">Log past workout</a>
+</div>
+
+<label class="mt-1 flex items-center gap-2 rounded-[10px] bg-fill px-2.5">
 	<Icon name="search" size={18} class="text-label-2" />
 	<input class="w-full bg-transparent py-2 outline-none placeholder:text-label-2" placeholder="Search workouts, exercises, notes" bind:value={q} oninput={search} type="search" />
 </label>

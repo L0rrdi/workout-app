@@ -14,17 +14,21 @@
 	const bare = $derived(path.startsWith('/login') || path.startsWith('/oauth') || !user);
 
 	type Tab = { href: string; label: string; icon: IconName; match: (p: string) => boolean };
+	// Strava-style main menu: Home · Friends · Record · Train · You
 	const tabs: Tab[] = [
-		{ href: '/', label: 'Feed', icon: 'home', match: (p) => p === '/' || p.startsWith('/u/') },
-		{ href: '/workouts', label: 'Workouts', icon: 'list', match: (p) => p.startsWith('/workouts') && p !== '/workouts/new' },
-		{ href: '/workouts/new', label: 'Start', icon: 'plus', match: (p) => p === '/workouts/new' },
-		{ href: '/progress', label: 'Progress', icon: 'chart', match: (p) => p.startsWith('/progress') || p.startsWith('/exercises') },
-		{ href: '/you', label: 'You', icon: 'person', match: (p) => ['/you', '/friends', '/settings', '/templates', '/import', '/admin'].some((x) => p.startsWith(x)) }
+		{ href: '/', label: 'Home', icon: 'home', match: (p) => p === '/' || p.startsWith('/notifications') },
+		{ href: '/friends', label: 'Friends', icon: 'people', match: (p) => p.startsWith('/friends') || p.startsWith('/u/') },
+		{ href: '/workouts/new', label: 'Record', icon: 'plus', match: (p) => p === '/workouts/new' },
+		{ href: '/templates', label: 'Train', icon: 'dumbbell', match: (p) => p.startsWith('/templates') || p.startsWith('/exercises') },
+		{
+			href: '/you',
+			label: 'You',
+			icon: 'person',
+			match: (p) => ['/you', '/progress', '/settings', '/import', '/admin'].some((x) => p.startsWith(x)) || (p.startsWith('/workouts') && p !== '/workouts/new')
+		}
 	];
 	const more: Tab[] = [
-		{ href: '/exercises', label: 'Exercises', icon: 'dumbbell', match: (p) => p.startsWith('/exercises') },
-		{ href: '/templates', label: 'Routines', icon: 'copy', match: (p) => p.startsWith('/templates') },
-		{ href: '/friends', label: 'Friends', icon: 'people', match: (p) => p.startsWith('/friends') },
+		{ href: '/notifications', label: 'Notifications', icon: 'bell', match: (p) => p.startsWith('/notifications') },
 		{ href: '/settings', label: 'Settings', icon: 'gear', match: (p) => p.startsWith('/settings') }
 	];
 
@@ -70,8 +74,9 @@
 						aria-current={active ? 'page' : undefined}
 					>
 						<Icon name={t.icon} size={20} class={active ? 'text-accent' : ''} />
-						{t.label === 'Start' ? 'Start workout' : t.label}
-						{#if t.label === 'Start' && liveLabel}<span class="ml-auto rounded-full bg-accent px-2 text-[12px] font-semibold text-white tabular">{liveLabel}</span>{/if}
+						{t.label === 'Record' ? 'Record workout' : t.label}
+						{#if t.label === 'Record' && liveLabel}<span class="ml-auto rounded-full bg-accent px-2 text-[12px] font-semibold text-white tabular">{liveLabel}</span>{/if}
+						{#if t.href === '/friends' && data.pendingRequests}<span class="ml-auto rounded-full bg-accent px-1.5 text-[12px] font-semibold text-white">{data.pendingRequests}</span>{/if}
 					</a>
 				{/each}
 				<div class="my-3 h-px bg-separator"></div>
@@ -80,7 +85,7 @@
 					<a href={t.href} class="flex items-center gap-3 rounded-[10px] px-3 py-2 t-sub font-medium {active ? 'bg-fill text-label' : 'text-label-2 hover:bg-fill/60'}">
 						<Icon name={t.icon} size={20} class={active ? 'text-accent' : ''} />
 						{t.label}
-						{#if t.href === '/friends' && data.pendingRequests}<span class="ml-auto rounded-full bg-accent px-1.5 text-[12px] font-semibold text-white">{data.pendingRequests}</span>{/if}
+						{#if t.href === '/notifications' && data.unread}<span class="ml-auto rounded-full bg-accent px-1.5 text-[12px] font-semibold text-white">{data.unread}</span>{/if}
 					</a>
 				{/each}
 				{#if user?.role === 'admin'}
@@ -114,15 +119,18 @@
 					aria-current={active ? 'page' : undefined}
 					class="relative flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[10px] font-medium {active ? 'text-accent' : 'text-label-2'}"
 				>
-					{#if t.label === 'Start'}
-						<span class="flex h-[30px] w-[30px] items-center justify-center rounded-full {liveLabel ? 'bg-accent text-white' : 'bg-accent-soft text-accent'}">
-							<Icon name={liveLabel ? 'timer' : 'plus'} size={19} stroke={2.6} />
+					{#if t.label === 'Record'}
+						<!-- Raised centre record button -->
+						<span
+							class="-mt-5 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgb(255_59_48/0.35)] ring-4 ring-[var(--bg)] {liveLabel ? 'animate-pulse' : ''}"
+						>
+							<Icon name={liveLabel ? 'timer' : 'plus'} size={28} stroke={2.6} />
 						</span>
-						<span class="tabular">{liveLabel ?? t.label}</span>
+						<span class="tabular {active || liveLabel ? 'text-accent' : ''}">{liveLabel ?? t.label}</span>
 					{:else}
 						<Icon name={t.icon} size={26} stroke={active ? 2.3 : 1.8} />
 						<span>{t.label}</span>
-						{#if t.href === '/you' && data.pendingRequests}<span class="absolute top-1.5 right-[calc(50%-18px)] h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-[var(--bg)]"></span>{/if}
+						{#if t.href === '/friends' && data.pendingRequests}<span class="absolute top-1.5 right-[calc(50%-18px)] h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-[var(--bg)]"></span>{/if}
 					{/if}
 				</a>
 			{/each}

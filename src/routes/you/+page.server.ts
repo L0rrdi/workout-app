@@ -1,27 +1,29 @@
-import { addDays, today as todayIn, weekStart, weekStreak } from '#lib/domain/dates.ts';
-import { first } from '#lib/server/db.ts';
+import { addDays, monthStart, today as todayIn, weekStart, weekStreak } from '#lib/domain/dates.ts';
 import { me } from '#lib/server/http.ts';
-import { activityByDate, totals } from '#lib/server/repo/stats.ts';
-import { friendIds } from '#lib/server/repo/social.ts';
-import { listWorkouts } from '#lib/server/repo/workouts.ts';
+import { activityByDate, bodyWeights, setsByMuscle, topLifts, totals, weekly } from '#lib/server/repo/stats.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = me(locals);
 	const today = todayIn(locals.tz);
-	const [all, activity, recent, friends, profile] = await Promise.all([
-		totals(locals.db, user.id),
-		activityByDate(locals.db, user.id, addDays(weekStart(today), -7 * 52)),
-		listWorkouts(locals.db, user.id, { limit: 5 }),
-		friendIds(locals.db, user.id),
-		first<{ bio: string | null }>(locals.db, 'SELECT bio FROM users WHERE id = ?', user.id)
+	const db = locals.db;
+	const [weeks, activity, muscles, lifts, bw, all, month, week] = await Promise.all([
+		weekly(db, user.id, today, 26),
+		activityByDate(db, user.id, addDays(weekStart(today), -7 * 52)),
+		setsByMuscle(db, user.id, addDays(today, -29)),
+		topLifts(db, user.id, addDays(today, -90), 8),
+		bodyWeights(db, user.id),
+		totals(db, user.id),
+		totals(db, user.id, monthStart(today)),
+		totals(db, user.id, weekStart(today))
 	]);
 	return {
-		totals: all,
+		weeks,
 		activity,
-		recent,
-		friendCount: friends.length,
-		bio: profile?.bio ?? null,
+		muscles,
+		lifts,
+		bodyWeights: bw,
+		totals: { all, month, week },
 		streak: weekStreak(
 			activity.map((a) => a.date),
 			today

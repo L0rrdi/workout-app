@@ -240,3 +240,61 @@ export async function deleteComment(db: DB, me: string, commentId: string): Prom
 export async function publicProfile(db: DB, userId: string): Promise<(PublicUser & { bio: string | null; created_at: string }) | null> {
 	return first(db, 'SELECT id, name, picture, bio, created_at FROM users WHERE id = ?', userId);
 }
+
+// ── notifications ────────────────────────────────────────────────────────────
+
+export interface Notification {
+	type: 'kudos' | 'comment' | 'request';
+	created_at: string;
+	user: PublicUser;
+	workout_id: string | null;
+	workout_title: string | null;
+	body: string | null;
+	unread: boolean;
+}
+
+const NOTIF_SQL = `
+	SELECT 'kudos' AS type, k.created_at, u.id AS user_id, u.name, u.picture, w.id AS workout_id, w.title AS workout_title, NULL AS body
+	FROM kudos k JOIN workouts w ON w.id = k.workout_id JOIN users u ON u.id = k.user_id
+	WHERE w.user_id = ?1 AND k.user_id != ?1
+	UNION ALL
+	SELECT 'comment', c.created_at, u.id, u.name, u.picture, w.id, w.title, c.body
+	FROM comments c JOIN workouts w ON w.id = c.workout_id JOIN users u ON u.id = c.user_id
+	WHERE w.user_id = ?1 AND c.user_id != ?1
+	UNION ALL
+	SELECT 'request', f.created_at, u.id, u.name, u.picture, NULL, NULL, NULL
+	FROM friendships f JOIN users u ON u.id = f.requester_id
+	WHERE f.addressee_id = ?1 AND f.status = 'pending'`;
+
+/** Kudos and comments others left on your workouts, plus pending friend requests. */
+export async function notifications(db: DB, me: string, limit = 50): Promise<Notification[]> {
+	const seen = (await first<{ s: string | null }>(db, 'SELECT notifications_seen_at AS s FROM users WHERE id = ?', me))?.s ?? '';
+	const rows = await all<{ type: Notification['type']; created_at: string; user_id: string; name: string; picture: string | null; workout_id: string | null; workout_title: string | null; body: string | null }>(
+		db,
+		`${NOTIF_SQL} ORDER BY 2 DESC LIMIT ?2`,
+		me,
+		limit
+	);
+	return rows.map((r) => ({
+		type: r.type,
+		created_at: r.created_at,
+		user: { id: r.user_id, name: r.name, picture: r.picture },
+		workout_id: r.workout_id,
+		workout_title: r.workout_title,
+		body: r.body,
+		unread: r.created_at > seen
+	}));
+}
+
+export async function unreadCount(db: DB, me: string): Promise<number> {
+	const r = await first<{ n: number }>(
+		db,
+		`SELECT COUNT(*) AS n FROM (${NOTIF_SQL}) WHERE created_at > coalesce((SELECT notifications_seen_at FROM users WHERE id = ?1), '')`,
+		me
+	);
+	return r?.n ?? 0;
+}
+
+export async function markNotificationsSeen(db: DB, me: string): Promise<void> {
+	await run(db, "UPDATE users SET notifications_seen_at = datetime('now') WHERE id = ?", me);
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto, refreshAll } from '$app/navigation';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import TrainHeader from '#lib/ui/TrainHeader.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
@@ -84,7 +84,7 @@
 	}
 </script>
 
-<PageHeader title="Exercises" back="/progress" backLabel="Progress">
+<TrainHeader active="exercises">
 	{#snippet actions()}
 		{#if selecting}
 			<button type="button" class="btn btn-plain btn-sm" onclick={() => ((selecting = false), (selected = []))}>Cancel</button>
@@ -93,7 +93,7 @@
 			<button type="button" class="rounded-full p-1.5 text-accent hover:bg-fill" aria-label="New exercise" onclick={() => (createOpen = true)}><Icon name="plus" size={24} stroke={2.4} /></button>
 		{/if}
 	{/snippet}
-</PageHeader>
+</TrainHeader>
 
 <label class="mt-3 flex items-center gap-2 rounded-[10px] bg-fill px-2.5">
 	<Icon name="search" size={18} class="text-label-2" />
