@@ -1,5 +1,7 @@
 # Audit + rewrite plan (2026-11-30)
 
+> **Status 2026-11-30:** findings 1–25 are addressed and deployed (phases 1, 2, 3 and 5, plus social without photos). Still open: photos (R2), Garmin FIT import and the offline write queue. See CLAUDE.md.
+
 The full codebase was read on 2026-11-30 (commit `786a43f`), along with the production D1 data: 8 users, 54 workouts (52 are the owner's), 338 exercise rows and 67 distinct exercise names. No friendships, no public workouts and no cardio entries exist yet. A backup was exported to `backups/prod-2026-11-30.sql` (gitignored).
 
 ## Findings

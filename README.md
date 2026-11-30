@@ -1,50 +1,32 @@
-# workout-app
+# Workout
 
-Personal workout tracker. Paste workout text ("Bench Press 3x8 60kg"), it gets parsed into structured data, saved, and visualized. Multi-user with Google login.
+Workout tracker with a live logging mode, progress charts, a friends feed, and a Claude connector.
 
-**Stack:** SvelteKit (Svelte 5 runes) · TypeScript · TailwindCSS · Chart.js · Cloudflare Workers + D1
-
-## Development
+**Stack:** SvelteKit 3 (Svelte 5) · TypeScript · Tailwind 4 · Cloudflare Workers + D1 · zod
 
 ```sh
 npm install
-npm run dev
+npm run dev          # local, uses local D1 (.wrangler/state)
+npx vitest run       # unit tests
+npm run check        # svelte-check
+npm run build && npx wrangler deploy
 ```
 
-## Checks
+Migrations live in `migrations/`. Back up first, then apply:
 
 ```sh
-npm run check    # svelte-check / typescript
-npm run lint     # prettier + eslint
+npx wrangler d1 export workout-app-db --remote --output backups/before.sql
+CI=1 npx wrangler d1 migrations apply workout-app-db --remote
 ```
 
-## Database (Cloudflare D1)
+## Connect Claude
 
-Schema lives in `migrations/` (sequential SQL files). Apply new migrations:
+Add `https://workout-app.nosviland.workers.dev/mcp` as a custom connector in Claude, or:
 
 ```sh
-npx wrangler d1 migrations apply workout-app-db --remote   # production
-npx wrangler d1 migrations apply workout-app-db --local    # local dev
+claude mcp add --transport http workout https://workout-app.nosviland.workers.dev/mcp
 ```
 
-## Deploy
+You sign in and approve access once. Claude can then log workouts, read your history and stats, and organize the exercise catalog (merge duplicates, set muscle groups).
 
-```sh
-npm run build
-npx wrangler deploy
-```
-
-If the build fails with `EPERM .svelte-kit\cloudflare` (Windows file lock):
-
-```sh
-Remove-Item -Recurse -Force .svelte-kit\cloudflare
-npm run build
-npx wrangler deploy
-```
-
-## Architecture notes
-
-- **Auth:** Google OAuth → session cookie (30 days). API also accepts `Authorization: Bearer wkt_...` tokens (see `/api/auth/token`) — built for a future iOS/PWA client.
-- **API:** `/api/workouts` (+ `/bulk`, `/[id]`), `/api/templates`. All endpoints validate input (`src/lib/validate.ts`) and check ownership.
-- **Parser:** `src/lib/parser.ts` — turns raw workout text lines into `{name, sets, reps, weight, unit}`.
-- See `workout_app_handoff_v3.md` for working conventions (Svelte 5 rules, PowerShell gotchas).
+See `CLAUDE.md` for architecture notes and `AUDIT.md` for the 2026-11-30 audit.

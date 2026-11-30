@@ -1,32 +1,41 @@
 # CLAUDE.md — workout-app
 
-Personal workout tracker + social feed. SvelteKit (Svelte 5 runes) · TypeScript · Tailwind v4 · Chart.js · Cloudflare Workers + D1. Live at https://workout-app.nosviland.workers.dev (also installable as a PWA).
+Personal workout tracker + Strava-style social feed + Claude connector (MCP).
+SvelteKit **3** (Svelte 5 runes) · TypeScript · Tailwind 4 · Cloudflare Workers + D1 · zod.
+Live at https://workout-app.nosviland.workers.dev (installable PWA). Full rewrite on 2026-11-30, see `AUDIT.md` for the findings and plan.
 
-**Read before coding:** `workout_app_handoff_v3.md` (Svelte 5 syntax rules + PowerShell gotchas — the user is a beginner, keep code simple) and `frontend_rules.md` (design system: dark neutral-950, white/opacity surfaces, no default blue/indigo, no transition-all). Dev/deploy/migration commands are in `README.md`.
+The user doesn't want explanations or beginner-style steps. Commit as **l0rrdi, with no Claude co-author trailer**. Deploying to prod (including remote D1 migrations) is allowed, but take a backup first (see below).
 
-## Current status (2026-07-09) — ⏸️ SHELVED
+## Layout
+- `src/lib/domain/`: pure logic shared by client, server and MCP: `types.ts`, `schemas.ts` (zod inputs for API + MCP), `stats.ts` (e1RM Epley 1–12 reps, PRs, volume), `units.ts` (**all weights stored in kg**, display kg/lbs, `parseDecimal` accepts `,`), `dates.ts` (local `YYYY-MM-DD` strings, tz from the `tz` cookie).
+- `src/lib/server/`: `db.ts` (D1 helpers; `batch()` for every multi-statement write), `auth.ts` (Google login, sessions stored as SHA-256 of the cookie token, sliding 60-day expiry), `repo/*.ts` (all SQL), `oauth.ts` + `mcp.ts` (Claude connector), `http.ts`.
+- `src/hooks.server.ts`: session → `locals.user`, the auth gate (public list), `/admin` + `/api/admin` gated on `users.role='admin'`, and **our own CSRF check** (Kit's is disabled via `csrf.trustedOrigins: ['*']` because it rejects origin-less form POSTs, which OAuth token requests are; only `/oauth/token` and `/oauth/revoke` are exempt).
+- `src/lib/ui/`: Apple-style components (`Section`/`Row` inset lists, `Sheet`, `Segmented`, `NumberField`, `ExercisePicker`, `WorkoutEditor`, `charts/*` hand-rolled SVG). Tokens are in `src/app.css` (light + dark). Use `.inverse` for label-filled chips (`text-[var(--bg)]` doesn't work as a color in TW4).
+- `src/lib/client/`: `api()` fetch wrapper, `store` (safe localStorage), toasts, `editor.ts` (editor state ⇄ `WorkoutInput`).
+- Routes: `/` feed, `/workouts` (+`/new` live/log editor, `/[id]`, `/[id]/edit`), `/progress`, `/exercises` (+merge), `/templates` ("Routines"), `/you`, `/u/[id]`, `/friends`, `/settings` (+`/connections`), `/import`, `/admin`. JSON API under `/api/*`.
+- Schema (migration `0014_schema_v2.sql`): `exercises` (per-user catalog, unique name NOCASE) + `exercise_aliases`, `workouts` (kind strength/run/…, duration_s, distance_m, visibility private|friends), `workout_exercises`, `sets` (weight_kg, reps, kind warmup|working|drop|failure, rpe, side), `templates` + `template_exercises`, `body_weights`, `kudos`, `comments`, `media` (table only, no R2 yet), `friendships`. OAuth tables are in `0015_oauth.sql`.
 
-Paused by choice, not blocked. Everything below is **deployed and working** in production.
+## Live workout editor
+`WorkoutEditor.svelte` has three modes. `live` has a timer, ticks sets and runs a rest timer; its draft lives in localStorage `draft:new` and survives reloads and navigation. `log` is for a past workout (`draft:log`). `edit` works on an existing workout. The "previous" column and the placeholders come from `lastSetsByExercise`, and ticking an empty set copies the previous values. Only ticked sets are saved in live mode.
 
-**Done ✅**
+## Claude connector (MCP)
+`POST /mcp` is a stateless JSON-RPC server with 16 tools: workouts CRUD, exercise catalog with bulk `update_exercises` and `merge_exercises` (preview → confirm), stats, routines and body weight. Auth is OAuth 2.1: discovery at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`, DCR at `/oauth/register`, consent at `/oauth/authorize`, PKCE S256, rotating refresh tokens, and hashed tokens in D1. Users add `https://workout-app.nosviland.workers.dev/mcp` as a custom connector (claude.ai / phone app) or with `claude mcp add --transport http workout <url>`. Connected apps can be revoked in `/settings/connections`.
 
-- API hardening: input validation (`src/lib/validate.ts` — all workout endpoints), server-side UUID ids, `created_at`/`updated_at` (migration 0011). svelte-check: 0 errors.
-- **You tab** (`/you`): stat cards, GitHub-style activity heatmap (`src/lib/components/Heatmap.svelte`, 3/6/12-month toggle), recent workouts.
-- **Duration tracking**: `duration_minutes` (0012), field on new/edit forms, cardio auto-derives from its time inputs.
-- **PWA**: manifest + generated barbell icons (`static/`), service worker (`src/service-worker.ts` — cache-first assets, network-first `/api/workouts` with offline read fallback), iOS Add-to-Home-Screen metas.
-- **Social foundation** (0013): `friendships` table + `visibility` (`private`|`public`, default private) on workouts; `/api/friends` (send/accept/decline/unfriend, mutual request auto-accepts), `/api/users/search`, `/api/feed`; `/friends` and `/feed` pages; visibility toggle on new/edit.
+## Commands
+- Dev: `npm run dev` (local D1 in `.wrangler/state`). Unit tests: `npx vitest run`. Types: `npm run check`.
+- Build/deploy: `npm run build && npx wrangler deploy` (adapter 9 writes `.wrangler/deploy/config.json`; `wrangler.json` must not have `main`).
+- Migrations: **back up first** with `npx wrangler d1 export workout-app-db --remote --output backups/<name>.sql` (`backups/` is gitignored). Then run `CI=1 npx wrangler d1 migrations apply workout-app-db --remote`.
+- To restore a backup into local D1, reorder it so the CREATE statements come first. The export creates `workouts` before `users`, which breaks a plain import.
+- Run `npx wrangler types` after changing `wrangler.json` (generates `worker-configuration.d.ts`).
+- E2E checks: Playwright from `Projects\Roblox\Sviblox\node_modules` against `npm run dev` / `vite preview`, with a session row inserted in local D1 (hash = SHA-256 of the cookie). In Git Bash set `MSYS_NO_PATHCONV=1`, or `/paths` get mangled.
 
-**Next when resuming (in priority order)**
+## Kit 3 gotchas
+`#lib/...ts` imports (no `$lib`), `$app/env` (not `$app/environment`), `import { env } from 'cloudflare:workers'` (no `platform.env`), `goto(url, { replace, reset, refreshAll })`, `redirect(…, { external: true })` for off-site redirects, `handleError({ kind, error })`, service worker lives in `src/service-worker/` with its own tsconfig and `$app/manifest`. `structuredClone` fails on `$state` proxies, so use `$state.snapshot`.
 
-1. Photo posts — needs a Cloudflare R2 bucket, upload endpoint, images on feed cards.
-2. Friend profile pages (a public, reduced version of `/you`).
-3. PWA offline write-queue (queue POST/PUT while offline, sync on reconnect — `updated_at` exists for conflict handling).
-4. Refactor `progress/+page.svelte` (495 lines) before adding more charts.
-
-**Gotchas**
-
-- Migrations: `npx wrangler d1 migrations apply workout-app-db --remote`. The tracker was backfilled 2026-07-09 (0004–0010 were originally applied by hand); it works normally now.
-- Windows build lock: if `EPERM .svelte-kit\cloudflare`, delete that folder and rebuild.
-- Wrangler OAuth expires occasionally → `npx wrangler login` in an interactive terminal.
-- Any workout API change must keep `validate.ts` in sync.
-- Commits: author as l0rrdi, no Claude co-author trailer.
+## Status (2026-11-30)
+Rewrite deployed: phases 1–3 and 5 of `AUDIT.md`, plus social (feed, kudos, comments, friend profiles). The data migration was verified (54 workouts / 746 sets / volume identical).
+Next:
+1. Photos on workouts (R2 bucket + upload + feed carousel; the `media` table already exists).
+2. Garmin Fenix 8: `.FIT` file import.
+3. PWA offline write queue (the live draft already survives offline; saving needs a connection).
+4. Exercise names are still raw (`Chest-flyv2`, `(malta)` …). The connector is built for this (merge + bulk muscle groups).
